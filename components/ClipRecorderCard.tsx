@@ -28,11 +28,12 @@ export default function ClipRecorderCard({ glossId, gloss }: { glossId: string; 
     getClip(glossId).then((c) => {
       if (c) { setHasClip(true); setClipUrl(c.dataUrl); }
     });
-    getHandLandmarker().then((lm) => { landmarkerRef.current = lm; });
     return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); handleRef.current?.stop(); };
   }, [glossId]);
 
   const startCam = async () => {
+    // load landmarker only when the camera opens (keeps page light on phones)
+    getHandLandmarker().then((lm) => { landmarkerRef.current = lm; }).catch(() => {});
     handleRef.current = await openCamera("user");
     streamRef.current = handleRef.current.stream;
     const v = videoRef.current!;

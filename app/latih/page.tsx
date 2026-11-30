@@ -70,6 +70,7 @@ export default function LatihPage() {
   const [feedback, setFeedback] = useState("");
   const landmarkerRef = useRef<Awaited<ReturnType<typeof getHandLandmarker>> | null>(null);
   const lastTsRef = useRef(-1);
+  const [loadingAI, setLoadingAI] = useState(false);
   const bufferRef = useRef<CaptureBuffer | null>(null);
   const glossRef = useRef("");
   glossRef.current = gloss;
@@ -79,9 +80,15 @@ export default function LatihPage() {
   const lastFrameRef = useRef<number[] | null>(null);
   const settleStartRef = useRef(0);
 
-  useEffect(() => {
-    getHandLandmarker().then((lm) => { landmarkerRef.current = lm; });
-  }, []);
+  // Lazy: only load the AI model when the user actually starts something (page stays fast)
+  const ensureLandmarker = async () => {
+    if (landmarkerRef.current) return landmarkerRef.current;
+    setLoadingAI(true);
+    const lm = await getHandLandmarker();
+    landmarkerRef.current = lm;
+    setLoadingAI(false);
+    return lm;
+  };
 
   const refreshCount = useCallback(async (g: string) => {
     if (!g) { setSamples(0); return; }
@@ -91,8 +98,9 @@ export default function LatihPage() {
 
   useEffect(() => { refreshCount(gloss); }, [gloss, refreshCount]);
 
-  const beginRecording = () => {
-    if (!gloss.trim() || !landmarkerRef.current) return;
+  const beginRecording = async () => {
+    if (!gloss.trim()) return;
+    await ensureLandmarker();
     setPhase("countdown");
     setCountdown(3);
     let n = 3;
@@ -144,7 +152,7 @@ export default function LatihPage() {
 
   const onFrame = (video: HTMLVideoElement, ctx: CanvasRenderingContext2D) => {
     const lm = landmarkerRef.current;
-    if (!lm) return;
+    if (!lm || loadingAI) return;
     const ts = video.currentTime * 1000;
     if (ts <= lastTsRef.current) return;
     lastTsRef.current = ts;
@@ -245,8 +253,8 @@ export default function LatihPage() {
         </div>
 
         {phase === "idle" && (
-          <button className="btn-neon w-full" onClick={beginRecording} disabled={!gloss.trim()}>
-            Rekod Sampel
+          <button className="btn-neon w-full" onClick={beginRecording} disabled={!gloss.trim() || loadingAI}>
+            {loadingAI ? "Memuatkan AI…" : "Rekod Sampel"}
           </button>
         )}
         {phase === "countdown" && (
