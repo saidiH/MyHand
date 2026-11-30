@@ -314,6 +314,13 @@ export default function LatihPage() {
               </div>
             </div>
           )}
+          {loadingAI && (
+            <div className="absolute top-2 inset-x-3 pointer-events-none">
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold" style={{ background: "rgba(168,85,247,0.3)", color: "#e9d5ff" }}>
+                Memuatkan AI…
+              </span>
+            </div>
+          )}
           {phase === "countdown" ? (
           <div className="absolute inset-0 flex items-center justify-center" style={{ background: "rgba(11,14,26,0.5)" }}>
             <motion.span key={countdown} initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}

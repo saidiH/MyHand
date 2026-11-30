@@ -14,12 +14,22 @@ export async function getHandLandmarker(): Promise<HandLandmarker> {
   if (!handLandmarkerPromise) {
     handLandmarkerPromise = (async () => {
       const fileset = await FilesetResolver.forVisionTasks(assetUrl("/mediapipe/wasm"));
-      return HandLandmarker.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: "/models/hand_landmarker.task", delegate: "GPU" },
-        runningMode: "VIDEO",
+      const opts = (delegate: "GPU" | "CPU") => ({
+        baseOptions: { modelAssetPath: assetUrl("/models/hand_landmarker.task"), delegate },
+        runningMode: "VIDEO" as const,
         numHands: 2,
       });
+      // Some phone GPUs fail or hang the GPU delegate silently — fall back to CPU.
+      try {
+        return await HandLandmarker.createFromOptions(fileset, opts("GPU"));
+      } catch {
+        return await HandLandmarker.createFromOptions(fileset, opts("CPU"));
+      }
     })();
+    handLandmarkerPromise = handLandmarkerPromise.catch((e) => {
+      handLandmarkerPromise = null; // allow retry on next call
+      throw e;
+    });
   }
   return handLandmarkerPromise;
 }
