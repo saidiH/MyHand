@@ -80,7 +80,7 @@ export default function LatihPage() {
   const lastFrameRef = useRef<number[] | null>(null);
   const settleStartRef = useRef(0);
 
-  // Lazy: only load the AI model when the user actually starts something (page stays fast)
+  // Lazy: page opens light; model loads when camera starts or recording begins
   const ensureLandmarker = async () => {
     if (landmarkerRef.current) return landmarkerRef.current;
     setLoadingAI(true);
@@ -88,6 +88,11 @@ export default function LatihPage() {
     landmarkerRef.current = lm;
     setLoadingAI(false);
     return lm;
+  };
+
+  const onCameraStatus = async (st: string) => {
+    if (st === "live") await ensureLandmarker();
+    if (st === "live") { setPhase("idle"); }
   };
 
   const refreshCount = useCallback(async (g: string) => {
@@ -152,7 +157,7 @@ export default function LatihPage() {
 
   const onFrame = (video: HTMLVideoElement, ctx: CanvasRenderingContext2D) => {
     const lm = landmarkerRef.current;
-    if (!lm || loadingAI) return;
+    if (!lm) return;
     const ts = video.currentTime * 1000;
     if (ts <= lastTsRef.current) return;
     lastTsRef.current = ts;
@@ -274,7 +279,7 @@ export default function LatihPage() {
       )}
 
       {tab === "sampel" && (
-      <CameraView onFrame={onFrame} hudExtra={
+      <CameraView onFrame={onFrame} onStatusChange={onCameraStatus} hudExtra={
         <>
           {phase === "recording" && <RecordProgress startAt={recordStart} />}
           <AnimatePresence>
